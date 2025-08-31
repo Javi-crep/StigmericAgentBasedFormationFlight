@@ -404,17 +404,28 @@ class Aircraft(Agent):
             self._next_pos, self._next_heading, self._next_speed = self.pos, self.heading, 0.0
             return
 
-        # Distance to FINAL destination (for arrival + pheromone gating)
+       # Distance to FINAL destination
         rem_dest = math.hypot(self.dest[0] - self.pos[0], self.dest[1] - self.pos[1])
 
         if rem_dest <= p.arrive_radius:
             # Add the last short hop we snap over
             self.actual_dist += rem_dest
+
+            # time at current speed
+            v_eps = max(self.speed, 1e-6)
+            t_fin = rem_dest / v_eps
+            self.actual_time += t_fin
+
+            # fuel for that residual hop
+            self.actual_fuel_units += self._fuel_rate_for_speed(v_eps) * t_fin
+
+            # finalize state
             self._next_pos = (self.dest[0], self.dest[1])
             self._next_heading = ang_of(self.dest[0] - self.pos[0], self.dest[1] - self.pos[1]) if rem_dest > 1e-9 else self.heading
             self._next_speed = 0.0
             self.arrived = True
             return
+
 
         # Nominal unit vector toward FINAL destination (no waypoints)
         dx = self.dest[0] - self.pos[0]
